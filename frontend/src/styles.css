@@ -1,0 +1,204 @@
+/* ---------- Design tokens (change brand colors here) ---------- */
+:root {
+  --plum: #5b1f3a;
+  --plum-dark: #431529;
+  --gold: #c9a35b;
+  --cream: #faf6f0;
+  --sand: #f1e8dc;
+  --ink: #2a2025;
+  --muted: #7d6f75;
+  --user-bubble: #5b1f3a;
+  --bot-bubble: #ffffff;
+  --error: #b3261e;
+  --radius: 18px;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--sand); }
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+
+/* ---------- Layout: full screen on phones, centered card on desktop ---------- */
+.page { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; }
+.chat {
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--cream);
+}
+.credit { display: none; }
+
+@media (min-width: 640px) {
+  .page {
+    justify-content: center;
+    padding: 24px;
+    background: radial-gradient(circle at 20% 10%, #fff7ea 0, var(--sand) 55%);
+  }
+  .chat {
+    max-width: 460px;
+    height: min(760px, calc(100dvh - 80px));
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px -20px rgba(67, 21, 41, 0.35), 0 0 0 1px rgba(67, 21, 41, 0.06);
+  }
+  .credit { display: block; margin: 14px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
+}
+
+/* ---------- Header ---------- */
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: max(14px, env(safe-area-inset-top)) 16px 14px;
+  background: linear-gradient(135deg, var(--plum), var(--plum-dark));
+  color: #fff;
+}
+.avatar {
+  width: 42px; height: 42px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--plum-dark);
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 20px;
+}
+.header-text { flex: 1; min-width: 0; }
+.header-text h1 { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 18px; font-weight: 600; letter-spacing: 0.2px; }
+.header-text p { margin: 2px 0 0; font-size: 12.5px; opacity: 0.8; }
+.new-chat {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: #fff;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.new-chat:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+.new-chat:disabled { opacity: 0.4; }
+
+/* ---------- Messages ---------- */
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 14px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-behavior: smooth;
+}
+.row { display: flex; }
+.row.user { justify-content: flex-end; }
+
+.bubble {
+  max-width: 82%;
+  padding: 10px 14px 6px;
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(42, 32, 37, 0.08);
+  animation: pop 0.18s ease-out;
+}
+.row.assistant .bubble { background: var(--bot-bubble); border-bottom-left-radius: 6px; }
+.row.user .bubble { background: var(--user-bubble); color: #fff; border-bottom-right-radius: 6px; }
+
+.text { margin: 0; white-space: pre-wrap; word-wrap: break-word; line-height: 1.5; font-size: 15px; }
+/* Urdu script (right-to-left) reads better in Nastaliq with more line height */
+.text:dir(rtl) { font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif; line-height: 2.2; font-size: 15.5px; }
+
+.time { display: block; margin-top: 4px; font-size: 11px; opacity: 0.55; text-align: right; }
+
+.handover {
+  margin: 8px 0 2px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fbf1dd;
+  color: #7a5414;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.handover::before { content: '👩‍💼 '; }
+
+.bubble.error { background: #fdecea; color: var(--error); border: 1px solid #f5c6c1; }
+.retry {
+  margin-top: 8px;
+  border: none;
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: var(--error);
+  color: #fff;
+  font-size: 13px;
+}
+
+/* Typing indicator: three bouncing dots */
+.typing { display: flex; gap: 5px; padding: 14px 16px; }
+.typing span {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: bounce 1.2s infinite ease-in-out;
+}
+.typing span:nth-child(2) { animation-delay: 0.15s; }
+.typing span:nth-child(3) { animation-delay: 0.3s; }
+
+/* ---------- Suggestions ---------- */
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 14px 10px; }
+.chip {
+  border: 1px solid #e3d3c0;
+  background: #fff;
+  color: var(--plum);
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-size: 13.5px;
+}
+.chip:hover { border-color: var(--plum); }
+
+/* ---------- Input area ---------- */
+.composer {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+  background: #fff;
+  border-top: 1px solid #eee3d6;
+}
+.composer textarea {
+  flex: 1;
+  resize: none;
+  max-height: 120px;
+  padding: 11px 14px;
+  border: 1px solid #e3d3c0;
+  border-radius: 22px;
+  background: var(--cream);
+  font: inherit;
+  font-size: 16px;           /* 16px stops iPhones from zooming in */
+  line-height: 1.4;
+  outline: none;
+}
+.composer textarea:focus { border-color: var(--plum); background: #fff; }
+.composer textarea[aria-invalid='true'] { border-color: var(--error); }
+.send {
+  width: 44px; height: 44px; flex: none;
+  display: grid; place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--plum);
+  color: #fff;
+  transition: transform 0.1s, opacity 0.2s;
+}
+.send:hover:not(:disabled) { background: var(--plum-dark); }
+.send:active:not(:disabled) { transform: scale(0.94); }
+.send:disabled { opacity: 0.35; }
+.counter { position: absolute; right: 70px; top: -18px; font-size: 11px; color: var(--muted); }
+.counter.over { color: var(--error); font-weight: 600; }
+
+/* Visible keyboard focus for accessibility */
+button:focus-visible, textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@keyframes bounce { 0%, 80%, 100% { transform: translateY(0); opacity: 0.4 } 40% { transform: translateY(-5px); opacity: 1 } }
+@keyframes pop { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }

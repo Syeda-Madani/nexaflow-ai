@@ -1,0 +1,202 @@
+{
+  "name": "NexaFlow – 03 Web Chat Channel",
+  "nodes": [
+    {
+      "id": "004c6cb9-2db2-43e5-80b9-cf3b26defdc7",
+      "name": "Webhook: chat",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "904f1aae-b375-494c-9eb6-e044cb4baf5c",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexaflow-chat",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "http://localhost:5173"
+        }
+      }
+    },
+    {
+      "id": "6ecd7b1f-3014-470e-80ca-92c4f49ad65a",
+      "name": "Validate input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Validate what the website sends: { sessionId, message }\nconst body = $input.first().json.body ?? {};\nconst sessionId = String(body.sessionId ?? '').trim();\nconst message = String(body.message ?? '').trim();\n\nlet error = null;\nif (!/^[A-Za-z0-9-]{8,64}$/.test(sessionId)) error = 'Invalid sessionId';\nelse if (message.length === 0) error = 'Message is empty';\nelse if (message.length > 1000) error = 'Message is too long (max 1000 characters)';\n\n// channel tells the core agent where the message came from (later: \"whatsapp\")\nreturn [{ json: { valid: error === null, error, sessionId, message, channel: 'web' } }];\n"
+      }
+    },
+    {
+      "id": "d6473639-e9aa-4846-b478-081cd1b407f5",
+      "name": "Is valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "f6160186-960f-4308-92f3-025796acab8f",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "60e47193-18fc-4110-8a80-29fd84ce3650",
+      "name": "Run core agent",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        -100
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1594e321-303d-422c-b6a6-007e7d8b9f3c",
+      "name": "Respond: reply",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        940,
+        -180
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { reply: $json.reply, handover: $json.handover } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "05cd522c-b9b3-4956-9a0e-4ac64b2b8d01",
+      "name": "Respond: service error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        940,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: 'The assistant is temporarily unavailable. Please try again in a moment.' } }}",
+        "options": {
+          "responseCode": 503
+        }
+      }
+    },
+    {
+      "id": "11d6448d-64cd-4bc2-8ff0-089069d2d536",
+      "name": "Respond: bad request",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        160
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: $json.error } }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook: chat": {
+      "main": [
+        [
+          {
+            "node": "Validate input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate input": {
+      "main": [
+        [
+          {
+            "node": "Is valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is valid?": {
+      "main": [
+        [
+          {
+            "node": "Run core agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: bad request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run core agent": {
+      "main": [
+        [
+          {
+            "node": "Respond: reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: service error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

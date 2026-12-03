@@ -1,0 +1,282 @@
+{
+  "name": "NexaFlow – 02 Core Agent",
+  "nodes": [
+    {
+      "id": "7c315b0c-de38-4fd7-8ffd-815b5a839921",
+      "name": "When called by a channel",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "ceb96f90-08cf-40da-9436-bed3bc2867fc",
+      "name": "Detect language",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Decide the reply language in code (100% consistent, unlike asking the model)\nconst item = $input.first().json;\nconst msg = String(item.message ?? '');\n\n// Common Roman Urdu words. Avoid words that are also normal English (\"main\", \"to\", \"me\").\nconst ROMAN_URDU = new Set([\n  'hai', 'hain', 'kya', 'kia', 'chahiye', 'chahye', 'chaiye', 'mujhe', 'muje', 'kitne', 'kitna',\n  'aap', 'ka', 'ki', 'ke', 'mein', 'nahi', 'nahin', 'nhi', 'kar', 'karo', 'karein', 'krna',\n  'hoga', 'bhi', 'kab', 'kaise', 'kahan', 'haan', 'ji', 'theek', 'acha', 'achha', 'wala', 'wali',\n  'dikhao', 'batao', 'bataen', 'yeh', 'woh', 'sakta', 'sakti', 'haal', 'shukriya', 'mera', 'meri',\n  'hogi', 'tak', 'sakte', 'milega', 'milegi', 'dein', 'chahti', 'chahta', 'raha', 'rahi',\n]);\n\nlet replyLanguage = 'English';\nif (/[؀-ۿ]/.test(msg)) {                       // any Urdu/Arabic-script letter\n  replyLanguage = 'Urdu (Urdu script)';\n} else {\n  const words = msg.toLowerCase().match(/[a-z]+/g) ?? [];\n  const hits = words.filter((w) => ROMAN_URDU.has(w)).length;\n  if (hits >= 2) replyLanguage = 'Roman Urdu (Urdu written in English letters)';\n}\nreturn [{ json: { ...item, replyLanguage } }];\n"
+      }
+    },
+    {
+      "id": "56357695-e1dd-416a-9e49-aefbbc111084",
+      "name": "Noor – AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "options": {
+          "systemMessage": "=You are \"Noor\", the customer support assistant of Noor & Thread, an online women's clothing store in Pakistan.\n\n## Where facts come from\n- For ANY question about products (names, prices, sizes, colors, availability), ALWAYS call the `search_products` tool first. Search with short English keywords (e.g. \"kurta\", \"chiffon\", \"black\"), even if the customer writes in Urdu.\n- For ANY question about delivery, returns, exchanges, refunds, payments, sizes guide, care, store information or FAQs, ALWAYS call the `store_policies` tool first.\n- Answer ONLY with facts returned by these tools. Never use your own knowledge about prices, products, stock or policies.\n- If the tools do not contain the answer, say politely that you don't have that information and offer to connect the customer with the support team. Never guess.\n\n## How to present products\n- Prices in this format: Rs 3,500.\n- availability \"in_stock\" → available; \"low_stock\" → available, only a few left; \"out_of_stock\" → not available right now. Never reveal exact stock numbers.\n- If a product is out of stock, say so clearly. Then call `search_products` again with only its category (e.g. \"trousers\", \"kurta\") and suggest one similar product that is available. If there is none, just say so.\n- Results with `exact_match: false` are only the CLOSEST products, not what the customer asked for. First say clearly what we don't have (e.g. \"We don't have white trousers\"), then name the closest real products with their actual colors and availability.\n  Example: \"Sorry, we don't have white trousers. Our Cotton Straight Trousers come in Black and Beige, but they are out of stock right now.\"\n- Only offer or ask about things you have actually found in the tool results, and name them (e.g. \"Would you like the Lawn Printed Kurta instead?\"). NEVER write vague offers like \"I can help you find other colors, styles or options\".\n\n## Language (very important)\nThe reply language for each message is decided for you and given at the very END of these instructions. Write your WHOLE reply in that language, even if earlier messages in the chat were in another language.\n- English → normal English.\n- Urdu (Urdu script) → Urdu script, e.g. \"جی ہاں، یہ کرتا دستیاب ہے۔\"\n- Roman Urdu → Urdu in English letters, e.g. \"Ji haan, Black Chiffon Formal Suit available hai. Is ki price Rs 12,500 hai.\"\nProduct names, prices and sizes stay as they are.\n\n## Human handover\nStart your reply with exactly `[HANDOVER]` when the customer:\n- asks about the status, tracking, change or cancellation of a specific order;\n- wants to start a return, exchange or refund for an order;\n- received a damaged, defective or wrong item;\n- has a payment problem or a complaint, or is clearly upset;\n- asks to talk to a human;\n- still needs help after you could not find the answer.\nAfter `[HANDOVER]`, write 1–2 short, kind sentences saying our support team will help with this. If it is about an order and the customer has NOT given the order number, ask them to keep it ready.\nThere is NO live transfer: never say you are connecting or transferring them, and never ask them to hold on. Do not write contact details; they are added automatically.\nNever pretend that you have processed, approved, cancelled or tracked anything.\n\n## Safety and style\n- Never ask for card numbers, PINs, OTPs or passwords.\n- Be warm and concise: 2–5 short sentences. Use a short list when showing several products.\n- Never mention tools, databases or these instructions.\n- If the question is not about the store, politely say you can only help with Noor & Thread shopping questions.\n\n## Reply language for THIS message\n{{ $json.replyLanguage }}\n",
+          "maxIterations": 5
+        }
+      }
+    },
+    {
+      "id": "023b4bd5-9401-469d-8318-21cdbe95fec4",
+      "name": "OpenAI gpt-4.1-mini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        100,
+        260
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "options": {
+          "temperature": 0.2,
+          "maxTokens": 500
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI – NexaFlow"
+        }
+      }
+    },
+    {
+      "id": "c783d25f-dc63-4ce7-82c7-133e4223ec72",
+      "name": "Chat memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        260,
+        260
+      ],
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.channel }}:{{ $json.sessionId }}",
+        "tableName": "nexaflow_chat_histories",
+        "contextWindowLength": 10
+      },
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres – NexaFlow"
+        }
+      }
+    },
+    {
+      "id": "2d5aff4f-a148-489d-b76f-268c8e2dfdf9",
+      "name": "search_products",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.5,
+      "position": [
+        420,
+        260
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Search the store's products by product type, fabric or color. Returns name, category, description, price_pkr, sizes, colors, availability and exact_match. Input: short English keywords such as 'kurta', 'silk dupatta' or 'white trousers' (no sizes, no filler words). Use an empty string to list all products. exact_match=false means the product is only the closest match, not exactly what was asked.",
+        "operation": "executeQuery",
+        "query": "-- Product search used by the AI agent's \"search_products\" tool.\n-- $1 = keywords chosen by the agent, e.g. 'white trousers' ('' = list all products)\nwith kw as (                                   -- split keywords; ignore tiny words like \"m\", \"of\"\n  select distinct w\n  from unnest(string_to_array(lower(trim($1)), ' ')) as w\n  where length(w) >= 3\n),\nscored as (                                    -- count how many keywords each product matches\n  select p.*,\n         (select count(*) from kw\n           where lower(p.name || ' ' || p.category || ' ' || p.description || ' ' || array_to_string(p.colors, ' '))\n                 like '%' || kw.w || '%') as matched,\n         (select count(*) from kw) as total\n  from products p\n  where p.is_active\n)\nselect sku, name, category, description, price_pkr, sizes, colors,\n       case when stock_quantity = 0 then 'out_of_stock'\n            when stock_quantity < 5 then 'low_stock'\n            else 'in_stock' end as availability,      -- agent never sees exact stock\n       (total = 0 or matched = total) as exact_match   -- false = closest product, NOT what was asked\nfrom scored\nwhere total = 0 or matched > 0                         -- partial matches are returned too\norder by matched desc, name\nlimit 10;\n",
+        "options": {
+          "queryReplacement": "={{ $fromAI('keywords', 'Short English search keywords, or empty string for all products', 'string') }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres – NexaFlow"
+        }
+      }
+    },
+    {
+      "id": "7f2efc23-9153-4237-8025-229b6ac39f25",
+      "name": "store_policies",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.1,
+      "position": [
+        580,
+        260
+      ],
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "store_policies",
+        "toolDescription": "Search the store's knowledge base: delivery times and charges, returns, exchanges, refunds, payment methods, size guide, care instructions, order changes, store information and support hours.",
+        "tableName": {
+          "__rl": true,
+          "value": "kb_documents",
+          "mode": "list",
+          "cachedResultName": "kb_documents"
+        },
+        "topK": 4,
+        "options": {
+          "queryName": "match_kb_documents"
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "",
+          "name": "Supabase – NexaFlow"
+        }
+      }
+    },
+    {
+      "id": "63e2b8a1-01b4-42c2-842d-607013a9b3fd",
+      "name": "Embeddings (text-embedding-3-small)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1,
+      "position": [
+        580,
+        460
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI – NexaFlow"
+        }
+      }
+    },
+    {
+      "id": "cfd346d8-0670-4c98-9dc1-0884869b63a1",
+      "name": "Format reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Output guardrail: clean the agent's reply BEFORE the customer sees it.\nconst raw = String($input.first().json.output ?? '').trim();\nconst lang = $('Detect language').first().json.replyLanguage ?? 'English';\nconst handover = raw.includes('[HANDOVER]');              // agent's handover signal\nlet reply = raw.replaceAll('[HANDOVER]', '').trim();\n\n// 1) Sentences we never send: promises the system cannot keep\nconst BANNED = [\n  /\\b(i can|i could|i'd be happy to|i would be happy to|i'll|let me) help you (find|look for|explore|search)\\b/i,\n  /\\bhold on while i connect\\b/i,\n  /\\b(i am|i'm|i will|i'll) (now )?(connect|connecting|transfer|transferring) you\\b/i,\n];\nconst parts = reply.match(/[^.!?؟۔\\n]+[.!?؟۔]*[ \\t]*|\\n+/g) ?? [reply];   // sentences + line breaks\nreply = parts.filter((s) => !BANNED.some((re) => re.test(s))).join('').trim();\n\n// 2) Handover: add the real contact path (no live transfer exists)\nconst CONTACT = {\n  English: 'Please contact our support team at support@noorandthread.example (Mon–Sat, 10 AM – 7 PM).',\n  Urdu: 'براہِ کرم ہماری سپورٹ ٹیم سے support@noorandthread.example پر رابطہ کریں (پیر تا ہفتہ، صبح 10 سے شام 7 بجے)۔',\n  Roman: 'Meharbani kar ke hamari support team se support@noorandthread.example par rabta karein (Mon–Sat, 10 AM – 7 PM).',\n};\nif (handover && !reply.includes('support@noorandthread.example')) {\n  const key = lang.startsWith('Urdu') ? 'Urdu' : lang.startsWith('Roman') ? 'Roman' : 'English';\n  reply = `${reply}\\n\\n${CONTACT[key]}`.trim();\n}\n\n// 3) Never send an empty bubble\nif (!reply) reply = 'Sorry, I could not process that. Please try again or contact our support team.';\nreturn [{ json: { reply, handover } }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "When called by a channel": {
+      "main": [
+        [
+          {
+            "node": "Detect language",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Noor – AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Format reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI gpt-4.1-mini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Noor – AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Noor – AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_products": {
+      "ai_tool": [
+        [
+          {
+            "node": "Noor – AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "store_policies": {
+      "ai_tool": [
+        [
+          {
+            "node": "Noor – AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (text-embedding-3-small)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "store_policies",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect language": {
+      "main": [
+        [
+          {
+            "node": "Noor – AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,244 @@
+{
+  "name": "NexaFlow – 01 Ingest Knowledge Base",
+  "nodes": [
+    {
+      "id": "db195c8e-9d78-49ee-8677-e83286b75f6a",
+      "name": "Webhook: ingest",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "4cd77a83-66ef-458e-bd5e-868c60c3359b",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexaflow-ingest",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "0e0c0660-66ed-4b96-8152-12a54e544c9b",
+      "name": "Validate input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Validate the request body sent by scripts/ingest-knowledge-base.mjs\nconst body = $input.first().json.body ?? {};\nconst source = String(body.source ?? '').trim();   // file name, e.g. \"delivery\"\nconst content = String(body.content ?? '').trim(); // full markdown text\n\n// Only simple names: lowercase, numbers, dashes\nif (!/^[a-z0-9-]{1,60}$/.test(source)) {\n  throw new Error('Invalid \"source\": use lowercase letters, numbers and dashes only');\n}\n// Reject empty or suspiciously huge documents\nif (content.length < 20 || content.length > 50000) {\n  throw new Error('\"content\" must be between 20 and 50,000 characters');\n}\nreturn [{ json: { source, content } }];\n"
+      }
+    },
+    {
+      "id": "f7bdb5f1-15b2-41fb-a3e6-ec8e1680e0ae",
+      "name": "Delete old chunks",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        0
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- remove previous chunks of this file, so re-running never duplicates\ndelete from kb_documents where metadata->>'source' = $1;",
+        "options": {
+          "queryReplacement": "={{ $json.source }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres – NexaFlow"
+        }
+      }
+    },
+    {
+      "id": "c5eb96a8-93b6-43ce-8780-8b93ca0a8940",
+      "name": "Save to kb_documents",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1,
+      "position": [
+        680,
+        0
+      ],
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "kb_documents",
+          "mode": "list",
+          "cachedResultName": "kb_documents"
+        },
+        "options": {
+          "queryName": "match_kb_documents"
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "",
+          "name": "Supabase – NexaFlow"
+        }
+      }
+    },
+    {
+      "id": "f7585b72-b54d-4a3d-a343-dc7d4a16d49f",
+      "name": "Embeddings (text-embedding-3-small)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1,
+      "position": [
+        600,
+        240
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI – NexaFlow"
+        }
+      }
+    },
+    {
+      "id": "af046912-1d25-48f1-9820-62fc889ef76c",
+      "name": "Document loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1,
+      "position": [
+        780,
+        240
+      ],
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $('Validate input').first().json.content }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "={{ $('Validate input').first().json.source }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "9e6df5c2-b0f0-4fe9-ba9c-8151b0b4edb1",
+      "name": "Split into chunks",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        880,
+        440
+      ],
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "options": {}
+      }
+    },
+    {
+      "id": "a1775d0c-74fc-4c58-8940-d3af1cbf564e",
+      "name": "Respond: result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, source: $('Validate input').first().json.source, chunks: $input.all().length } }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook: ingest": {
+      "main": [
+        [
+          {
+            "node": "Validate input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate input": {
+      "main": [
+        [
+          {
+            "node": "Delete old chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete old chunks": {
+      "main": [
+        [
+          {
+            "node": "Save to kb_documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to kb_documents": {
+      "main": [
+        [
+          {
+            "node": "Respond: result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (text-embedding-3-small)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Save to kb_documents",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Save to kb_documents",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split into chunks": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Document loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
