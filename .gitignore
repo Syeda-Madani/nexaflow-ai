@@ -18,3 +18,6 @@ Thumbs.db
 
 # Raw and final demo videos (too big for Git; upload to YouTube instead)
 video/
+
+# Raw evaluation runs (full replies) stay local; eval/REPORT.md is published
+eval/results/

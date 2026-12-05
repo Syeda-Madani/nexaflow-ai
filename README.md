@@ -33,6 +33,8 @@ An AI assistant that answers an online clothing store's customer questions **24/
 | Conversation memory per customer | ✅ Implemented and tested |
 | Human handover (order issues, complaints) with the real support contact | ✅ Implemented and tested |
 | Output guardrail that blocks false promises | ✅ Implemented and tested |
+| Quick-reply router: greetings and thanks answered instantly without the LLM | ✅ Implemented and tested |
+| Evaluation suite: 34 cases with automatic checks, response time per answer | ✅ Implemented — 34/34 on the latest run |
 | WhatsApp channel | 🗓️ Planned — architecture is ready, not built yet |
 | Public hosting | 🗓️ Planned — currently runs locally |
 
@@ -43,7 +45,7 @@ flowchart LR
     C[Customer] --> W[React website<br/>Vite]
     W -->|/api/chat| WC[n8n 03<br/>Web Chat Channel]
     WA[n8n 04 WhatsApp<br/>planned]:::planned -.-> CA
-    WC --> CA[n8n 02 Core Agent<br/>detect language → AI agent → guardrail]
+    WC --> CA[n8n 02 Core Agent<br/>detect language → quick-reply router → AI agent → guardrail]
     CA --> LLM[OpenAI gpt-4.1-mini]
     CA --> P[(products<br/>exact SQL)]
     CA --> KB[(kb_documents<br/>pgvector RAG)]
@@ -82,8 +84,9 @@ NexaFlow-AI/
 │   ├── code/            Code-node logic: language detection, reply guardrail
 │   └── sql/             Product search query used by the agent
 ├── frontend/            React + Vite chat website
-├── scripts/             ingest-knowledge-base.mjs · test-chat.mjs
+├── scripts/             ingest-knowledge-base.mjs · test-chat.mjs · eval.mjs
 ├── tests/               Free unit tests for the code nodes (no API calls)
+├── eval/                Evaluation set (34 cases) and latest report
 └── docs/                Progress log and presentation
 ```
 
@@ -97,15 +100,28 @@ NexaFlow-AI/
 6. The **guardrail** removes any vague promise and returns `{ reply, handover }`.
 7. The customer sees: *"Sorry, we don't have white trousers… Our Cotton Straight Trousers come in Black and Beige, but they are out of stock right now. We have an Embroidered Cotton Kurta in white."*
 
-## Testing
+## Evaluation and testing
+
+**Evaluation** — 34 questions with expected facts taken from the product data and policies, checked automatically (no AI judging AI): products, catalogue questions, memory, policies, English / Urdu / Roman Urdu, honesty, handover and small talk. Full report: [eval/REPORT.md](eval/REPORT.md).
+
+| Metric (latest run, Dec 2026) | Result |
+|---|---|
+| **Accuracy** | **34/34 (100%)** |
+| Response time — AI agent | median **4.3 s** · 90% of answers within 5.3 s |
+| Response time — quick-reply router | median **0.46 s** |
+| OpenAI cost per AI answer | **≈ $0.001** (measured from account balance; ≈ $1 per 1,000 answers) |
+
+Response times are full round trips on a local laptop (website → n8n → OpenAI / Supabase → reply). LLM output varies slightly between runs, so the evaluation is re-run after every change.
 
 | Test | Command | Result |
 |---|---|---|
-| 12 realistic conversations (prices, memory, policies, 3 languages, language switch, out of stock, unknown product, handover, off-topic, validation) | `node scripts/test-chat.mjs` | 12/12 pass |
-| Language detection unit tests | `node tests/detect-language.test.mjs` | 9/9 pass |
-| Reply guardrail unit tests | `node tests/format-reply.test.mjs` | 10/10 pass |
+| Evaluation suite (34 cases) | `node scripts/eval.mjs` | 34/34 |
+| 12 demo conversations | `node scripts/test-chat.mjs` | 12/12 |
+| Language detection unit tests | `node tests/detect-language.test.mjs` | 9/9 |
+| Reply guardrail unit tests | `node tests/format-reply.test.mjs` | 11/11 |
+| Quick-reply router unit tests | `node tests/quick-reply-router.test.mjs` | 17/17 |
 
-Bugs found by testing and fixed: Roman Urdu answered in English; old language kept after the customer switched; vague offers of products that don't exist; a false "please hold, connecting you" handover message.
+**Problems found by testing and fixed:** Roman Urdu answered in English; old language kept after the customer switched; vague offers of products that don't exist; false "connecting you" messages; catalogue questions ("cheapest item", "all products") returning no products; a damaged-item complaint answered without handover.
 
 ## Setup
 
@@ -138,7 +154,7 @@ Bugs found by testing and fixed: Roman Urdu answered in English; old language ke
 
 ## Cost
 
-About **$0.002–0.004 per customer message** with `gpt-4.1-mini`, at OpenAI's published price of $0.40 / $1.60 per million input / output tokens (December 2026). Embedding the whole knowledge base costs well under one cent. n8n is self-hosted and Supabase runs on the free plan.
+Measured: about **$0.001 per AI answer** with `gpt-4.1-mini` ($0.40 / $1.60 per million input / output tokens, December 2026) — roughly **$1 per 1,000 customer messages**. Small talk handled by the router costs nothing. Embedding the whole knowledge base costs well under one cent. n8n is self-hosted and Supabase runs on the free plan.
 
 ## Limitations and roadmap
 
@@ -147,6 +163,7 @@ About **$0.002–0.004 per customer message** with `gpt-4.1-mini`, at OpenAI's p
 - **Hosting:** runs locally; production needs hosted n8n and a public HTTPS address.
 - **Roman Urdu detection** uses a word list: very short messages with only one Roman Urdu word are treated as English.
 - **Order status** is not checked; that requires access to the store's order system.
+- **Next improvements:** product cards with links in the chat, LLM observability (e.g. Langfuse), caching for FAQ answers, an ML intent classifier, and a Shopify integration.
 
 ## Documentation
 

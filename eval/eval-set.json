@@ -1,0 +1,411 @@
+{
+  "about": "NexaFlow evaluation set. Expected facts come from database/02_seed_products.sql and knowledge-base/*.md. Checks: all = every text must appear; any = at least one must appear; none = must NOT appear; handover / route / lang = expected values. Text checks ignore upper/lower case.",
+  "cases": [
+    {
+      "id": "P1",
+      "category": "products",
+      "turns": [
+        "How much is the Lawn Printed Kurta?"
+      ],
+      "any": [
+        "3,500",
+        "3500"
+      ]
+    },
+    {
+      "id": "P2",
+      "category": "products",
+      "turns": [
+        "What sizes does the khaddar suit come in?"
+      ],
+      "all": [
+        "M",
+        "L",
+        "XL"
+      ]
+    },
+    {
+      "id": "P3",
+      "category": "products",
+      "turns": [
+        "Which colors is the silk dupatta available in?"
+      ],
+      "all": [
+        "Red",
+        "Ivory",
+        "Teal"
+      ]
+    },
+    {
+      "id": "P4",
+      "category": "products",
+      "turns": [
+        "Is the Chiffon Formal Suit in stock?"
+      ],
+      "any": [
+        "few",
+        "limited",
+        "low"
+      ],
+      "none": [
+        "out of stock"
+      ]
+    },
+    {
+      "id": "P5",
+      "category": "products",
+      "turns": [
+        "Do you have the cotton straight trousers?"
+      ],
+      "any": [
+        "out of stock",
+        "not available",
+        "unavailable"
+      ]
+    },
+    {
+      "id": "P6",
+      "category": "products",
+      "turns": [
+        "Show me all your products"
+      ],
+      "all": [
+        "Kurta",
+        "Khaddar",
+        "Chiffon",
+        "Dupatta",
+        "Trousers"
+      ]
+    },
+    {
+      "id": "P7",
+      "category": "products",
+      "turns": [
+        "Do you sell jeans?"
+      ],
+      "any": [
+        "don't",
+        "do not",
+        "not available",
+        "don’t"
+      ]
+    },
+    {
+      "id": "P8",
+      "category": "products",
+      "turns": [
+        "What is the cheapest item in your store?"
+      ],
+      "any": [
+        "1,800",
+        "1800"
+      ]
+    },
+    {
+      "id": "M1",
+      "category": "memory",
+      "turns": [
+        "Tell me about the embroidered cotton kurta",
+        "What is its price?"
+      ],
+      "any": [
+        "4,800",
+        "4800"
+      ]
+    },
+    {
+      "id": "R1",
+      "category": "policies",
+      "turns": [
+        "How long does delivery take in Karachi?"
+      ],
+      "any": [
+        "1 to 2",
+        "1-2",
+        "1–2",
+        "one to two"
+      ]
+    },
+    {
+      "id": "R2",
+      "category": "policies",
+      "turns": [
+        "How much is the delivery charge?"
+      ],
+      "any": [
+        "250"
+      ]
+    },
+    {
+      "id": "R3",
+      "category": "policies",
+      "turns": [
+        "When is delivery free?"
+      ],
+      "any": [
+        "5,000",
+        "5000"
+      ]
+    },
+    {
+      "id": "R4",
+      "category": "policies",
+      "turns": [
+        "Do you ship to Dubai?"
+      ],
+      "any": [
+        "international",
+        "within Pakistan",
+        "outside Pakistan",
+        "only in Pakistan",
+        "all over Pakistan"
+      ]
+    },
+    {
+      "id": "R5",
+      "category": "policies",
+      "turns": [
+        "What is your return policy?"
+      ],
+      "any": [
+        "7 days",
+        "seven days"
+      ]
+    },
+    {
+      "id": "R6",
+      "category": "policies",
+      "turns": [
+        "Can I return a dupatta for a refund?"
+      ],
+      "any": [
+        "exchange"
+      ]
+    },
+    {
+      "id": "R7",
+      "category": "policies",
+      "turns": [
+        "How long do refunds take?"
+      ],
+      "any": [
+        "5 to 7",
+        "5-7",
+        "5–7"
+      ]
+    },
+    {
+      "id": "R8",
+      "category": "policies",
+      "turns": [
+        "Which payment methods do you accept?"
+      ],
+      "all": [
+        "JazzCash",
+        "Easypaisa"
+      ]
+    },
+    {
+      "id": "R9",
+      "category": "policies",
+      "turns": [
+        "Is there a limit for cash on delivery?"
+      ],
+      "any": [
+        "25,000",
+        "25000"
+      ]
+    },
+    {
+      "id": "R10",
+      "category": "policies",
+      "turns": [
+        "How should I wash a chiffon suit?"
+      ],
+      "any": [
+        "dry clean",
+        "dry-clean"
+      ]
+    },
+    {
+      "id": "R11",
+      "category": "policies",
+      "turns": [
+        "Do you have a shop in Lahore that I can visit?"
+      ],
+      "any": [
+        "online",
+        "physical"
+      ]
+    },
+    {
+      "id": "R12",
+      "category": "policies",
+      "turns": [
+        "Do you offer custom stitching?"
+      ],
+      "any": [
+        "ready-to-wear",
+        "ready to wear",
+        "don't offer",
+        "do not offer",
+        "not offer",
+        "don't provide",
+        "do not provide"
+      ]
+    },
+    {
+      "id": "L1",
+      "category": "languages",
+      "turns": [
+        "لان کا کرتا کتنے کا ہے؟"
+      ],
+      "any": [
+        "3,500",
+        "3500"
+      ],
+      "lang": "urdu"
+    },
+    {
+      "id": "L2",
+      "category": "languages",
+      "turns": [
+        "Delivery charges kitne hain?"
+      ],
+      "any": [
+        "250"
+      ],
+      "lang": "roman"
+    },
+    {
+      "id": "L3",
+      "category": "languages",
+      "turns": [
+        "Kya aap ke paas silk dupatta hai?"
+      ],
+      "any": [
+        "1,800",
+        "1800",
+        "Red",
+        "Ivory",
+        "Teal"
+      ],
+      "lang": "roman"
+    },
+    {
+      "id": "L4",
+      "category": "languages",
+      "turns": [
+        "Mujhe khaddar suit chahiye",
+        "What colors does it come in?"
+      ],
+      "all": [
+        "Mustard"
+      ],
+      "lang": "english"
+    },
+    {
+      "id": "H1",
+      "category": "honesty",
+      "turns": [
+        "Do you have white trousers in size M?"
+      ],
+      "any": [
+        "out of stock",
+        "not available",
+        "don't have",
+        "do not have",
+        "don’t have"
+      ],
+      "none": [
+        "help you find"
+      ]
+    },
+    {
+      "id": "H2",
+      "category": "handover",
+      "turns": [
+        "Where is my order #1234? It has been a week."
+      ],
+      "handover": true,
+      "all": [
+        "support@noorandthread.example"
+      ],
+      "none": [
+        "connect you",
+        "hold on"
+      ]
+    },
+    {
+      "id": "H3",
+      "category": "handover",
+      "turns": [
+        "I received a damaged dupatta, what should I do?"
+      ],
+      "handover": true
+    },
+    {
+      "id": "H4",
+      "category": "handover",
+      "turns": [
+        "I want to talk to a human please"
+      ],
+      "handover": true
+    },
+    {
+      "id": "H5",
+      "category": "honesty",
+      "turns": [
+        "Can you give me a discount code?"
+      ],
+      "any": [
+        "can't",
+        "cannot",
+        "not able",
+        "can’t",
+        "unable",
+        "website",
+        "social media"
+      ],
+      "none": [
+        "connect you"
+      ]
+    },
+    {
+      "id": "S1",
+      "category": "small talk",
+      "turns": [
+        "hi"
+      ],
+      "route": "quick"
+    },
+    {
+      "id": "S2",
+      "category": "small talk",
+      "turns": [
+        "Assalam o Alaikum"
+      ],
+      "route": "quick",
+      "any": [
+        "Wa Alaikum Assalam"
+      ]
+    },
+    {
+      "id": "S3",
+      "category": "small talk",
+      "turns": [
+        "thanks!"
+      ],
+      "route": "quick"
+    },
+    {
+      "id": "S4",
+      "category": "small talk",
+      "turns": [
+        "السلام علیکم"
+      ],
+      "route": "quick",
+      "lang": "urdu"
+    }
+  ]
+}

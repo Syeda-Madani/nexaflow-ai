@@ -96,7 +96,7 @@
       ],
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { reply: $json.reply, handover: $json.handover } }}",
+        "responseBody": "={{ { reply: $json.reply, handover: $json.handover, route: $json.route } }}",
         "options": {}
       }
     },

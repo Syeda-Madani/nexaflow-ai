@@ -30,6 +30,9 @@ check('contact added in Urdu script', r.reply.includes('رابطہ کریں'));
 r = run('Hi! We have these kurtas:\n\n1. Lawn Printed Kurta - Rs 3,500.\n2. Embroidered Cotton Kurta - Rs 4,800.\n\nWould you like the Lawn Printed Kurta?');
 check('normal list unchanged', r.reply.includes('1. Lawn') && r.reply.includes('2. Embroidered') && r.reply.endsWith('Lawn Printed Kurta?'));
 
+r = run("I don't have information about discount codes at the moment. If you'd like, I can connect you with our support team who may assist you further.");
+check('"I can connect you" removed (eval H5)', !/connect you/i.test(r.reply) && r.reply.includes('discount codes'));
+
 r = run('I can help you find other colors.');
 check('empty after filter -> safe fallback', r.reply.startsWith('Sorry, I could not process'));
 

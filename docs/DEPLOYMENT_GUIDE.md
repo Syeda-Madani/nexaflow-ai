@@ -102,6 +102,7 @@ Check current prices of each service before quoting a client.
 | Container `Exited (255)`, log `EIO: i/o error` | Docker lost access to the Windows folder after sleep | Quit Docker Desktop, reopen, `docker start n8n_tunnel` |
 | Supabase credential red error | `/rest` in Host or `anon` key used | Base URL only; `service_role` key |
 | Postgres "could not connect" | Direct IPv6 host, wrong user, or SSL | Session pooler, `postgres.<ref>`, Ignore SSL Issues |
+| Node error: `The connection cannot be established… incorrect host (domain) value` | The node has **no credential selected** (grey placeholder such as "Postgres account") — happens after pasting nodes | Open the node → select the NexaFlow credential → check every credential node → Save → Publish |
 | `ENETUNREACH` | Direct connection host (IPv6) from Docker | Session pooler host |
 | Supabase Table Editor disabled | Project still restoring after pause | Wait a few minutes, refresh |
 | `401 Incorrect API key` | OpenAI key expired (current key ≈ 2027-02-27) | New key → paste into same credential |

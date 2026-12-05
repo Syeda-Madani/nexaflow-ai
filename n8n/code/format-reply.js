@@ -9,6 +9,7 @@ const BANNED = [
   /\b(i can|i could|i'd be happy to|i would be happy to|i'll|let me) help you (find|look for|explore|search)\b/i,
   /\bhold on while i connect\b/i,
   /\b(i am|i'm|i will|i'll) (now )?(connect|connecting|transfer|transferring) you\b/i,
+  /\b(connect|connecting|transfer|transferring) you\b/i,          // any form: "I can connect you…"
 ];
 const parts = reply.match(/[^.!?؟۔\n]+[.!?؟۔]*[ \t]*|\n+/g) ?? [reply];   // sentences + line breaks
 reply = parts.filter((s) => !BANNED.some((re) => re.test(s))).join('').trim();
@@ -26,4 +27,4 @@ if (handover && !reply.includes('support@noorandthread.example')) {
 
 // 3) Never send an empty bubble
 if (!reply) reply = 'Sorry, I could not process that. Please try again or contact our support team.';
-return [{ json: { reply, handover } }];
+return [{ json: { reply, handover, route: 'agent' } }];   // route: which path answered (agent or quick)

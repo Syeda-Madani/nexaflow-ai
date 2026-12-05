@@ -24,7 +24,7 @@ flowchart LR
 |---|---|---|
 | Presentation | React website (`frontend/`) | Chat UI, input validation, errors, Urdu RTL, session ID |
 | Channel | n8n **03 Web Chat Channel** | Receive, validate, call the brain, return HTTP response |
-| Intelligence | n8n **02 Core Agent** | Language detection, AI agent with tools and memory, output guardrail |
+| Intelligence | n8n **02 Core Agent** | Language detection, quick-reply router, AI agent with tools and memory, output guardrail |
 | Knowledge | n8n **01 Ingest** + `knowledge-base/` | Turn policy documents into searchable embeddings |
 | Data | Supabase (Postgres + pgvector) | Products, knowledge chunks, chat memory |
 | AI | OpenAI | `gpt-4.1-mini` (reasoning + writing), `text-embedding-3-small` (vectors) |
@@ -42,6 +42,8 @@ flowchart LR
 | 7 | **Vite proxy `/api/chat`** | n8n address not in browser code; no CORS problems | Browser calls n8n directly |
 | 8 | **No FastAPI backend** | n8n already provides webhooks, validation and orchestration | Extra Python service (more to build and host) |
 | 9 | **gpt-4.1-mini** | Non-reasoning model: fast, good tool use, low cost ($0.40 / $1.60 per 1M tokens, Dec 2026) | gpt-5-mini (hidden reasoning tokens, slower), gpt-4o-mini (listed as deprecating) |
+| 11 | **Quick-reply router before the agent** | Greetings and thanks need no AI: instant (≈0.5 s) and free | Sending every message to the LLM |
+| 12 | **Catalogue fallback in product search** | If no keyword matches ("cheapest item"), return the whole catalogue marked `exact_match=false` instead of nothing | Returning 0 rows (the model then said "no products") |
 | 10 | **Reuse an existing Supabase project** | Free plan allows two active projects; the other is used by another product | Pausing another project |
 
 ## 3. Data model
@@ -92,14 +94,14 @@ Rules: `sessionId` 8–64 characters `[A-Za-z0-9-]`; `message` 1–1000 characte
 
 | Status | Body | When |
 |---|---|---|
-| 200 | `{ "reply": "…", "handover": false }` | Normal answer |
-| 200 | `{ "reply": "…", "handover": true }` | Needs a human; reply includes support contact |
+| 200 | `{ "reply": "…", "handover": false, "route": "agent" }` | Normal answer (`route` = `agent` or `quick`) |
+| 200 | `{ "reply": "…", "handover": true, "route": "agent" }` | Needs a human; reply includes support contact |
 | 400 | `{ "error": "Message is empty" }` | Invalid input |
 | 404 | n8n error | Workflow 03 not published / n8n not running |
 | 503 | `{ "error": "The assistant is temporarily unavailable…" }` | Core agent failed (e.g. OpenAI error) |
 
 Internal call from 03 to 02 passes: `{ valid, error, sessionId, message, channel: "web" }`.
-02 returns `{ reply, handover }`.
+02 returns `{ reply, handover, route }`.
 
 ## 5. Security
 

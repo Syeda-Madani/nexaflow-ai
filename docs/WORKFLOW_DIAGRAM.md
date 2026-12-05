@@ -42,7 +42,10 @@ Purpose: the brain, shared by all channels.
 ```mermaid
 flowchart LR
     T[When called by a channel<br/>message, sessionId, channel] --> DL[Detect language<br/>English / Urdu / Roman Urdu]
-    DL --> AG[Noor – AI Agent<br/>system prompt + reply language]
+    DL --> QR[Quick reply router<br/>greeting / salam / thanks / bye?]
+    QR --> IF{Is small talk?}
+    IF -- yes --> QK[Quick reply<br/>fixed answer, no LLM]
+    IF -- no --> AG[Noor – AI Agent<br/>system prompt + reply language]
     LLM[OpenAI gpt-4.1-mini<br/>temperature 0.2, max 500 tokens] -.-> AG
     MEM[Chat memory<br/>key channel:sessionId, last 10] -.-> AG
     T1[search_products<br/>Postgres tool, SQL] -.-> AG
